@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>邱宅借用登記</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="邱宅登記">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#8fd3f7">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #d9f0fc; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #0d3f94; }
+  body { display: flex; flex-direction: column; }
+  iframe { flex: 1; width: 100%; border: 0; display: block; min-height: 0; }
+
+  #bar { display: none; align-items: center; gap: 12px; padding: 10px 14px; background: #0d3f94; color: #fff; }
+  #bar img { width: 40px; height: 40px; flex: none; }
+  #bar span { flex: 1; font-size: 16px; line-height: 1.3; }
+  #bar button { font: inherit; font-size: 16px; font-weight: 700; border: 0; padding: 10px 14px; cursor: pointer; }
+  #add { background: #f2b25c; color: #4a2c00; }
+  #skip { background: transparent; color: #cfe4fb; padding: 10px 6px; }
+
+  #help { display: none; position: fixed; inset: 0; background: rgba(13, 63, 148, .55); align-items: flex-end; justify-content: center; }
+  #help .box { background: #fff; width: 100%; max-width: 520px; padding: 22px 20px 28px; }
+  #help h2 { margin: 0 0 12px; font-size: 22px; }
+  #help ol { margin: 0; padding-left: 24px; font-size: 19px; line-height: 1.9; }
+  #help b { background: #eaf5fd; padding: 1px 6px; }
+  #help button { margin-top: 18px; width: 100%; font: inherit; font-size: 19px; font-weight: 700; border: 0; padding: 14px; background: #0d3f94; color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <img src="icon-192.png" alt="">
+    <span>把「邱宅登記」放到手機桌面</span>
+    <button id="add" type="button">加到桌面</button>
+    <button id="skip" type="button" aria-label="關閉">✕</button>
+  </div>
+
+  <iframe src="https://script.google.com/macros/s/AKfycbx9_3sFzynsz2Y8rE7kbZFTJYBdAm87rP-5kZKzNaOk0iPQPZR0hwTgnl1RImQblPBg/exec" title="邱宅借用登記"></iframe>
+
+  <div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="box">
+      <h2 id="helpTitle">加到桌面</h2>
+      <ol id="steps"></ol>
+      <button id="ok" type="button">知道了</button>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    var bar = document.getElementById('bar'), help = document.getElementById('help');
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    var dismissed = false;
+    try { dismissed = localStorage.getItem('qz-skip') === '1'; } catch (e) {}
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isMobile = isIOS || /Android/.test(ua);
+    var deferred = null;
+
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+
+    // 已經從桌面圖示開啟、或按過關閉，就不再顯示提示列
+    if (!standalone && !dismissed && isMobile) bar.style.display = 'flex';
+
+    window.addEventListener('beforeinstallprompt', function (e) { // Android：可以一鍵安裝
+      e.preventDefault();
+      deferred = e;
+      if (!standalone && !dismissed) bar.style.display = 'flex';
+    });
+    window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
+
+    function showSteps(items) {
+      var ol = document.getElementById('steps');
+      ol.innerHTML = '';
+      items.forEach(function (html) { var li = document.createElement('li'); li.innerHTML = html; ol.appendChild(li); });
+      help.style.display = 'flex';
+    }
+
+    document.getElementById('add').onclick = function () {
+      if (deferred) { // Android Chrome：直接跳出安裝視窗
+        deferred.prompt();
+        deferred.userChoice.then(function () { deferred = null; });
+        return;
+      }
+      if (isIOS) { // iPhone 不允許網頁自動加入，只能引導
+        showSteps(['點畫面下方的 <b>分享</b> 按鈕（方框加向上箭頭）', '往下找到 <b>加入主畫面</b>，點它', '右上角按 <b>加入</b>，完成']);
+      } else {
+        showSteps(['點瀏覽器右上角的 <b>⋮</b> 選單', '選 <b>加到主畫面</b> 或 <b>安裝應用程式</b>', '按 <b>安裝</b>，完成']);
+      }
+    };
+    document.getElementById('ok').onclick = function () { help.style.display = 'none'; };
+    document.getElementById('skip').onclick = function () {
+      bar.style.display = 'none';
+      try { localStorage.setItem('qz-skip', '1'); } catch (e) {}
+    };
+  })();
+</script>
+</body>
+</html>
